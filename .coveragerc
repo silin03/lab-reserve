@@ -1,0 +1,9 @@
+[run]
+source = app
+omit =
+    app/seed.py
+    app/__init__.py
+    app/routers/__init__.py
+
+[report]
+skip_empty = True
