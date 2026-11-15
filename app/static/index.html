@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabReserve · 实验室资源预约</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- 登录 / 注册 -->
+  <div id="auth-view" class="auth-shell">
+    <section class="auth-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="44" height="44" fill="none">
+          <rect x="5" y="8" width="38" height="32" rx="9" stroke="currentColor" stroke-width="2.5"/>
+          <path d="M15 30V20l6 5 6-9 6 14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="36" cy="14" r="3" fill="currentColor"/>
+        </svg>
+      </div>
+      <p class="eyebrow">现代软件工程 · 课程项目</p>
+      <h1>让实验室资源<br />预约更简单</h1>
+      <p class="brand-desc">统一查看工位与设备空闲时段，在线提交预约，管理员集中审核，冲突自动拦截。</p>
+      <ul class="brand-points">
+        <li><span>01</span>实时查看资源状态与当日占用</li>
+        <li><span>02</span>提交前自动检测时间冲突</li>
+        <li><span>03</span>审核、取消、统计一站式完成</li>
+      </ul>
+    </section>
+
+    <section class="auth-panel">
+      <div class="auth-card">
+        <div class="segmented" role="tablist">
+          <button class="active" data-auth-tab="login" type="button">登录</button>
+          <button data-auth-tab="register" type="button">注册</button>
+        </div>
+        <form id="login-form" class="form-stack">
+          <h2>欢迎回来</h2>
+          <p class="muted">使用校园邮箱登录，开始预约实验室资源。</p>
+          <label>邮箱<input type="email" id="login-email" autocomplete="email" required placeholder="student@lab.local" /></label>
+          <label>密码<input type="password" id="login-password" autocomplete="current-password" required placeholder="请输入密码" /></label>
+          <p class="form-error" id="login-error"></p>
+          <button class="primary-btn" type="submit">登录</button>
+          <p class="demo-hint">演示账号：student@lab.local / Student123!<br />管理员：admin@lab.local / Admin123!</p>
+        </form>
+        <form id="register-form" class="form-stack hidden">
+          <h2>创建账号</h2>
+          <p class="muted">注册后默认为学生角色，可以预约资源并查看自己的预约。</p>
+          <label>姓名<input type="text" id="register-name" maxlength="50" required placeholder="请输入姓名" /></label>
+          <label>邮箱<input type="email" id="register-email" autocomplete="email" required placeholder="name@lab.local" /></label>
+          <label>密码<input type="password" id="register-password" autocomplete="new-password" minlength="8" required placeholder="至少 8 位，包含字母和数字" /></label>
+          <p class="form-error" id="register-error"></p>
+          <button class="primary-btn" type="submit">注册并登录</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- 主应用 -->
+  <div id="app-view" class="hidden">
+    <header class="topbar">
+      <div class="brand-inline">
+        <span class="brand-dot"></span>
+        <span>LabReserve</span>
+      </div>
+      <nav class="main-nav">
+        <button class="active" data-tab="resources" type="button">资源预约</button>
+        <button data-tab="mine" type="button">我的预约</button>
+        <button data-tab="admin" id="admin-tab" class="hidden" type="button">管理后台</button>
+      </nav>
+      <div class="user-area">
+        <div class="avatar" id="user-avatar">L</div>
+        <div class="user-meta">
+          <strong id="user-name">-</strong>
+          <span id="user-role">学生</span>
+        </div>
+        <button id="logout-btn" class="ghost-btn" type="button">退出</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <!-- 资源列表 -->
+      <section id="tab-resources">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">RESOURCE CATALOG</p>
+            <h2>可预约资源</h2>
+            <p class="muted" id="resource-summary">正在加载资源…</p>
+          </div>
+          <div class="filters">
+            <input type="search" id="resource-search" placeholder="搜索名称或位置" />
+            <select id="category-filter"><option value="">全部类别</option></select>
+          </div>
+        </div>
+        <div id="resource-grid" class="resource-grid"></div>
+      </section>
+
+      <!-- 我的预约 -->
+      <section id="tab-mine" class="hidden">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">MY RESERVATIONS</p>
+            <h2>我的预约</h2>
+            <p class="muted">待审核与已通过的预约在开始前可以取消。</p>
+          </div>
+          <button class="ghost-btn" id="refresh-mine" type="button">刷新</button>
+        </div>
+        <div id="mine-list" class="list-stack"></div>
+      </section>
+
+      <!-- 管理后台 -->
+      <section id="tab-admin" class="hidden">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">ADMIN CONSOLE</p>
+            <h2>管理后台</h2>
+            <p class="muted">审核预约、维护资源状态，并查看关键指标。</p>
+          </div>
+        </div>
+        <div id="stats-grid" class="stats-grid"></div>
+
+        <div class="admin-columns">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>待审核预约</h3>
+              <span class="badge neutral" id="pending-count-badge">0</span>
+            </div>
+            <div id="pending-list" class="list-stack"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>资源管理</h3>
+            </div>
+            <form id="resource-form" class="form-stack compact">
+              <div class="form-row">
+                <label>资源名称<input id="res-name" required maxlength="80" placeholder="如：机器人实验台 F-101" /></label>
+                <label>类别<input id="res-category" required maxlength="40" placeholder="工位 / 设备 / 场地" /></label>
+              </div>
+              <div class="form-row">
+                <label>位置<input id="res-location" required maxlength="80" placeholder="实验楼 F 座 101" /></label>
+                <label>容纳人数<input id="res-capacity" type="number" min="1" max="100" value="1" required /></label>
+              </div>
+              <label>描述<textarea id="res-description" maxlength="500" rows="2" placeholder="可选，最多 500 字"></textarea></label>
+              <p class="form-error" id="resource-error"></p>
+              <button class="primary-btn" type="submit">新增资源</button>
+            </form>
+            <div id="resource-admin-list" class="mini-list"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>全部预约</h3>
+            <select id="admin-status-filter">
+              <option value="">全部状态</option>
+              <option value="pending">待审核</option>
+              <option value="approved">已通过</option>
+              <option value="rejected">已拒绝</option>
+              <option value="cancelled">已取消</option>
+            </select>
+          </div>
+          <div id="admin-reservations" class="table-wrap"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 预约弹窗 -->
+  <div id="booking-modal" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="booking-title">
+      <h3 id="booking-title">预约资源</h3>
+      <p class="muted" id="booking-resource-meta"></p>
+      <form id="booking-form" class="form-stack compact">
+        <label>开始时间<input type="datetime-local" id="booking-start" required /></label>
+        <label>结束时间<input type="datetime-local" id="booking-end" required /></label>
+        <div class="availability-box" id="booking-availability">正在加载当日占用…</div>
+        <label>用途<textarea id="booking-purpose" required maxlength="200" rows="3" placeholder="例如：课程实验、项目调试"></textarea></label>
+        <p class="form-error" id="booking-error"></p>
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn" id="booking-cancel-btn">取消</button>
+          <button type="submit" class="primary-btn">提交预约</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 审核弹窗 -->
+  <div id="review-modal" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="review-title">
+      <h3 id="review-title">审核预约</h3>
+      <p class="muted" id="review-summary"></p>
+      <form id="review-form" class="form-stack compact">
+        <label>审核意见（可选）<textarea id="review-note" maxlength="200" rows="3" placeholder="拒绝时建议填写原因"></textarea></label>
+        <p class="form-error" id="review-error"></p>
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn" id="review-cancel-btn">取消</button>
+          <button type="submit" class="primary-btn" id="review-confirm-btn">确认</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
